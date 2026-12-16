@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="Plateforme publique de suivi des dépôts, retraits et soldes." />
+  <link rel="manifest" href="manifest.json" />
+  <title>Plateforme Dépôts & Retraits — Public</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.12);
+      --text: #eaf0ff;
+      --muted: #a8b3d6;
+      --deposit: #2ee59d;
+      --withdraw: #ff5c7a;
+      --change: #7aa7ff;
+      --shadow: 0 14px 40px rgba(0,0,0,0.35);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Outfit", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% 10%, rgba(122,167,255,0.22), transparent 60%),
+        radial-gradient(800px 450px at 85% 20%, rgba(46,229,157,0.18), transparent 55%),
+        radial-gradient(900px 600px at 50% 95%, rgba(255,92,122,0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { width: min(1100px, 92vw); margin: 0 auto; padding: 28px 0 44px; }
+    header {
+      display: flex; gap: 16px; align-items: flex-start; justify-content: space-between;
+      padding: 22px 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .title h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 2.4vw, 2.4rem); letter-spacing: -0.02em; }
+    .title p { margin: 0; color: var(--muted); line-height: 1.45; max-width: 70ch; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.22);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--deposit); box-shadow: 0 0 0 4px rgba(46,229,157,0.18); }
+    .grid { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 18px; margin-top: 18px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } header { flex-direction: column; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 16px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,0.18);
+    }
+    .card-head h2 { margin: 0; font-size: 1.1rem; letter-spacing: -0.01em; }
+    .hint { color: var(--muted); font-size: 0.92rem; }
+    .table-wrap { padding: 12px 12px 14px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 640px; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .pill.deposit { color: var(--deposit); background: rgba(46,229,157,0.10); }
+    .pill.withdraw { color: var(--withdraw); background: rgba(255,92,122,0.10); }
+    .amount { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .muted { color: var(--muted); }
+    .list { padding: 10px 14px 16px; display: grid; gap: 12px; }
+    .item {
+      padding: 12px 12px;
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 14px;
+      background: rgba(0,0,0,0.18);
+    }
+    .item-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .item-title { font-weight: 700; }
+    .tag {
+      font-size: 0.82rem;
+      color: var(--change);
+      border: 1px solid rgba(122,167,255,0.35);
+      background: rgba(122,167,255,0.10);
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .item p { margin: 8px 0 0; color: var(--muted); line-height: 1.45; }
+    .item small { display: block; margin-top: 8px; color: rgba(234,240,255,0.65); }
+    footer { margin-top: 18px; color: rgba(234,240,255,0.65); font-size: 0.92rem; line-height: 1.5; }
+    code { color: rgba(234,240,255,0.9); }
+    input, select, button { font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title" style="display:flex; gap:14px; align-items:flex-start;">
+        <img id="appLogoImg" alt="Logo" style="width:52px; height:52px; border-radius:14px; object-fit:cover; border:1px solid rgba(255,255,255,0.14); background: rgba(0,0,0,0.2); display:none;" />
+        <div>
+          <h1 id="appTitle">Plateforme Dépôts & Retraits</h1>
+          <p>Page publique (accessible par lien). Tout le monde peut consulter les informations de <strong>dépôts</strong> et <strong>retraits</strong> ainsi que les <strong>changements</strong> (mises à jour).</p>
+        </div>
+      </div>
+      <div class="badge" title="Statut">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="statusText">Mise à jour: —</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-label="Tableau des dépôts et retraits">
+        <div class="card-head">
+          <h2>Dépôts & Retraits</h2>
+          <div class="hint">Enregistrés par nous (public)</div>
+        </div>
+        <div class="table-wrap" style="padding-bottom:8px;">
+          <div style="display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:12px; padding: 6px 6px 14px;">
+            <div class="item" style="margin:0;">
+              <div class="muted" style="font-size:0.9rem;">Total dépôts</div>
+              <div class="amount" id="totalDeposits" style="font-size:1.25rem; margin-top:6px;">—</div>
+            </div>
+            <div class="item" style="margin:0;">
+              <div class="muted" style="font-size:0.9rem;">Total retraits</div>
+              <div class="amount" id="totalWithdrawals" style="font-size:1.25rem; margin-top:6px;">—</div>
+            </div>
+            <div class="item" style="margin:0; border-color: rgba(122,167,255,0.35);">
+              <div class="muted" style="font-size:0.9rem;">Solde (dépôts − retraits)</div>
+              <div class="amount" id="balance" style="font-size:1.35rem; margin-top:6px;">—</div>
+            </div>
+          </div>
+
+          <div style="padding: 0 6px 14px;">
+            <details style="border:1px solid rgba(255,255,255,0.10); border-radius:14px; background: rgba(0,0,0,0.18); padding: 12px;">
+              <summary style="cursor:pointer; font-weight:700;">Ajouter un dépôt / retrait (enregistre sur cet appareil)</summary>
+              <form id="txForm" style="margin-top:12px; display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px;">
+                <label style="display:grid; gap:6px;">
+                  <span class="muted" style="font-size:0.9rem;">Date (ex: 2026-02-12 10:30)</span>
+                  <input id="fDate" required placeholder="2026-02-12 10:30" style="padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: var(--text);" />
+                </label>
+                <label style="display:grid; gap:6px;">
+                  <span class="muted" style="font-size:0.9rem;">Type</span>
+                  <select id="fType" required style="padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: var(--text);">
+                    <option value="Dépôt">Dépôt</option>
+                    <option value="Retrait">Retrait</option>
+                  </select>
+                </label>
+                <label style="display:grid; gap:6px;">
+                  <span class="muted" style="font-size:0.9rem;">Montant (nombre)</span>
+                  <input id="fAmount" type="number" min="0" step="1" required placeholder="50000" style="padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: var(--text);" />
+                </label>
+                <label style="display:grid; gap:6px;">
+                  <span class="muted" style="font-size:0.9rem;">Référence</span>
+                  <input id="fRef" required placeholder="DEP-0003" style="padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: var(--text);" />
+                </label>
+                <label style="display:grid; gap:6px; grid-column: 1 / -1;">
+                  <span class="muted" style="font-size:0.9rem;">Note (optionnel)</span>
+                  <input id="fNote" placeholder="Ex: Dépôt client X" style="padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: var(--text);" />
+                </label>
+                <div style="grid-column: 1 / -1; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                  <button type="submit" style="cursor:pointer; padding:10px 14px; border-radius:12px; border:1px solid rgba(46,229,157,0.35); background: rgba(46,229,157,0.12); color: var(--text); font-weight:700;">Enregistrer</button>
+                  <button type="button" id="btnReset" style="cursor:pointer; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,92,122,0.35); background: rgba(255,92,122,0.10); color: var(--text); font-weight:700;">Réinitialiser (tout supprimer)</button>
+                </div>
+              </form>
+            </details>
+          </div>
+
+          <div style="padding: 0 6px 14px;">
+            <details style="border:1px solid rgba(255,255,255,0.10); border-radius:14px; background: rgba(0,0,0,0.18); padding: 12px;">
+              <summary style="cursor:pointer; font-weight:700;">Paramètres (nom et logo) — mot de passe requis</summary>
+              <div style="margin-top:12px; display:grid; gap:10px;">
+                <p class="muted" style="margin:0;">Mot de passe requis pour modifier ou réinitialiser le nom et le logo.</p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button type="button" id="btnOpenSettings" style="cursor:pointer; padding:10px 14px; border-radius:12px; border:1px solid rgba(122,167,255,0.35); background: rgba(122,167,255,0.10); color: var(--text); font-weight:700;">Modifier nom / logo</button>
+                  <button type="button" id="btnClearBrand" style="cursor:pointer; padding:10px 14px; border-radius:12px; border:1px solid rgba(255,92,122,0.35); background: rgba(255,92,122,0.10); color: var(--text); font-weight:700;">Réinitialiser nom/logo</button>
+                </div>
+                <div id="settingsPanel" style="display:none; margin-top:6px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.10);">
+                  <label style="display:grid; gap:6px; max-width:520px;">
+                    <span class="muted" style="font-size:0.9rem;">Nom de l'application</span>
+                    <input id="setAppName" placeholder="Ex: Ma Plateforme" style="padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: var(--text);" />
+                  </label>
+                  <label style="display:grid; gap:6px; max-width:520px; margin-top:10px;">
+                    <span class="muted" style="font-size:0.9rem;">Logo (image)</span>
+                    <input id="setAppLogo" type="file" accept="image/*" style="color: var(--text);" />
+                  </label>
+                  <div style="margin-top:12px;">
+                    <button type="button" id="btnSaveBrand" style="cursor:pointer; padding:10px 14px; border-radius:12px; border:1px solid rgba(46,229,157,0.35); background: rgba(46,229,157,0.12); color: var(--text); font-weight:700;">Enregistrer</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Montant</th>
+                <th>Référence</th>
+                <th>Note</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="card" aria-label="Changements et mises à jour">
+        <div class="card-head">
+          <h2>Changements</h2>
+          <div class="hint">Historique public</div>
+        </div>
+        <div class="list" id="changesList"></div>
+      </aside>
+    </div>
+
+    <footer>
+      <div>Astuce: hébergez ce dossier (Netlify Drop / GitHub Pages) pour obtenir un lien public accessible sur téléphone et ordinateur.</div>
+    </footer>
+  </div>
+
+  <script>
+    const defaultTransactions = [];
+    const changes = [];
+
+    const STORAGE_KEY = "dr_transactions_v1";
+    const BRAND_NAME_KEY = "dr_brand_name_v1";
+    const BRAND_LOGO_KEY = "dr_brand_logo_v1";
+    const SETTINGS_PASSWORD = "Ziper123@";
+
+    function loadTransactions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [...defaultTransactions];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [...defaultTransactions];
+        return parsed;
+      } catch (e) {
+        return [...defaultTransactions];
+      }
+    }
+
+    function saveTransactions(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    let transactions = loadTransactions();
+
+    function applyBranding() {
+      const name = localStorage.getItem(BRAND_NAME_KEY);
+      const logo = localStorage.getItem(BRAND_LOGO_KEY);
+      const titleEl = document.getElementById("appTitle");
+      if (titleEl) titleEl.textContent = name && name.trim() ? name.trim() : "Plateforme Dépôts & Retraits";
+      document.title = (name && name.trim() ? name.trim() : "Plateforme Dépôts & Retraits") + " — Public";
+      const imgEl = document.getElementById("appLogoImg");
+      if (imgEl) {
+        if (logo) {
+          imgEl.src = logo;
+          imgEl.style.display = "block";
+        } else {
+          imgEl.removeAttribute("src");
+          imgEl.style.display = "none";
+        }
+      }
+    }
+
+    function formatXOF(n) {
+      try {
+        return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "XOF", maximumFractionDigits: 0 }).format(n);
+      } catch (e) {
+        return n.toLocaleString("fr-FR") + " XOF";
+      }
+    }
+
+    function render() {
+      const txBody = document.getElementById("txBody");
+      txBody.innerHTML = transactions.map((t, idx) => {
+        const isDeposit = String(t.type || "").toLowerCase().includes("dép");
+        const pillClass = isDeposit ? "deposit" : "withdraw";
+        const sign = isDeposit ? "+" : "-";
+        const safeDate = String(t.date || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const safeType = String(t.type || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const safeRef = String(t.ref || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const safeNote = String(t.note || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return `
+          <tr>
+            <td class="muted">${safeDate}</td>
+            <td><span class="pill ${pillClass}">${safeType}</span></td>
+            <td class="amount">${sign} ${formatXOF(Number(t.amount || 0))}</td>
+            <td class="muted">${safeRef}</td>
+            <td>${safeNote}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" data-action="edit" data-idx="${idx}" style="cursor:pointer; padding:6px 10px; border-radius:10px; border:1px solid rgba(122,167,255,0.35); background: rgba(122,167,255,0.10); color: var(--text); margin-right:6px;">Modifier</button>
+              <button type="button" data-action="delete" data-idx="${idx}" style="cursor:pointer; padding:6px 10px; border-radius:10px; border:1px solid rgba(255,92,122,0.35); background: rgba(255,92,122,0.10); color: var(--text);">Supprimer</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const totalDeposits = transactions.filter(t => String(t.type || "").toLowerCase().includes("dép")).reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const totalWithdrawals = transactions.filter(t => !String(t.type || "").toLowerCase().includes("dép")).reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      const balance = totalDeposits - totalWithdrawals;
+
+      document.getElementById("totalDeposits").textContent = formatXOF(totalDeposits);
+      document.getElementById("totalWithdrawals").textContent = formatXOF(totalWithdrawals);
+      document.getElementById("balance").textContent = formatXOF(balance);
+
+      const changesList = document.getElementById("changesList");
+      changesList.innerHTML = changes.map(c => `
+        <div class="item">
+          <div class="item-top"><div class="item-title">${c.title}</div><div class="tag">${c.tag}</div></div>
+          <p>${c.detail}</p>
+          <small>${c.when}</small>
+        </div>
+      `).join("");
+
+      const now = new Date();
+      const stamp = now.toLocaleString("fr-FR", { year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+      document.getElementById("statusText").textContent = "Mise à jour: " + stamp;
+    }
+
+    const txForm = document.getElementById("txForm");
+    if (txForm) {
+      txForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = document.getElementById("fDate").value.trim();
+        const type = document.getElementById("fType").value;
+        const amount = Number(document.getElementById("fAmount").value);
+        const ref = document.getElementById("fRef").value.trim();
+        const note = document.getElementById("fNote").value.trim();
+        if (!date || !type || !ref || !Number.isFinite(amount) || amount < 0) {
+          alert("Veuillez remplir correctement les champs (date, type, montant, référence).");
+          return;
+        }
+        transactions.unshift({ date, type, amount, ref, note });
+        saveTransactions(transactions);
+        render();
+        txForm.reset();
+      });
+    }
+
+    const btnReset = document.getElementById("btnReset");
+    if (btnReset) {
+      btnReset.addEventListener("click", () => {
+        const pwd = prompt("Mot de passe requis pour réinitialiser les données :");
+        if (pwd === null) return;
+        if (pwd !== SETTINGS_PASSWORD) {
+          alert("Mot de passe incorrect. Réinitialisation annulée.");
+          return;
+        }
+        const ok = confirm("Confirmer : toutes les données seront supprimées (tableau vide).");
+        if (!ok) return;
+        transactions = [];
+        saveTransactions(transactions);
+        render();
+        alert("Toutes les données ont été supprimées.");
+      });
+    }
+
+    document.getElementById("txBody").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.getAttribute("data-action");
+      const idx = Number(btn.getAttribute("data-idx"));
+      if (!Number.isInteger(idx) || idx < 0 || idx >= transactions.length) return;
+
+      if (action === "delete") {
+        const ok = confirm("Supprimer cette opération ?");
+        if (!ok) return;
+        transactions.splice(idx, 1);
+        saveTransactions(transactions);
+        render();
+        return;
+      }
+
+      if (action === "edit") {
+        const t = transactions[idx];
+        const newDate = prompt("Date:", t.date || "");
+        if (newDate === null) return;
+        const newType = prompt("Type (Dépôt ou Retrait):", t.type || "Dépôt");
+        if (newType === null) return;
+        const newAmountStr = prompt("Montant (nombre):", String(t.amount ?? ""));
+        if (newAmountStr === null) return;
+        const newRef = prompt("Référence:", t.ref || "");
+        if (newRef === null) return;
+        const newNote = prompt("Note:", t.note || "");
+        if (newNote === null) return;
+
+        const amount = Number(newAmountStr);
+        if (!newDate.trim() || !(newType === "Dépôt" || newType === "Retrait") || !newRef.trim() || !Number.isFinite(amount) || amount < 0) {
+          alert("Valeurs invalides. Type doit être Dépôt ou Retrait, montant >= 0.");
+          return;
+        }
+        transactions[idx] = { date: newDate.trim(), type: newType, amount, ref: newRef.trim(), note: newNote.trim() };
+        saveTransactions(transactions);
+        render();
+      }
+    });
+
+    applyBranding();
+
+    const btnOpenSettings = document.getElementById("btnOpenSettings");
+    if (btnOpenSettings) {
+      btnOpenSettings.addEventListener("click", () => {
+        const pwd = prompt("Mot de passe requis pour modifier le nom/logo :");
+        if (pwd === null) return;
+        if (pwd !== SETTINGS_PASSWORD) {
+          alert("Mot de passe incorrect.");
+          return;
+        }
+        const panel = document.getElementById("settingsPanel");
+        if (panel) panel.style.display = "block";
+        const nameInput = document.getElementById("setAppName");
+        if (nameInput) nameInput.value = localStorage.getItem(BRAND_NAME_KEY) || "";
+      });
+    }
+
+    const btnSaveBrand = document.getElementById("btnSaveBrand");
+    if (btnSaveBrand) {
+      btnSaveBrand.addEventListener("click", () => {
+        const nameInput = document.getElementById("setAppName");
+        const logoInput = document.getElementById("setAppLogo");
+        const newName = nameInput ? nameInput.value.trim() : "";
+        if (newName) localStorage.setItem(BRAND_NAME_KEY, newName);
+        else localStorage.removeItem(BRAND_NAME_KEY);
+
+        const file = logoInput && logoInput.files && logoInput.files[0] ? logoInput.files[0] : null;
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              localStorage.setItem(BRAND_LOGO_KEY, String(reader.result || ""));
+            } catch (err) {
+              alert("Image trop volumineuse. Choisissez une image plus petite.");
+            }
+            applyBranding();
+            alert("Enregistré.");
+          };
+          reader.readAsDataURL(file);
+        } else {
+          applyBranding();
+          alert("Enregistré.");
+        }
+      });
+    }
+
+    const btnClearBrand = document.getElementById("btnClearBrand");
+    if (btnClearBrand) {
+      btnClearBrand.addEventListener("click", () => {
+        const pwd = prompt("Mot de passe requis pour réinitialiser le nom/logo :");
+        if (pwd === null) return;
+        if (pwd !== SETTINGS_PASSWORD) {
+          alert("Mot de passe incorrect.");
+          return;
+        }
+        localStorage.removeItem(BRAND_NAME_KEY);
+        localStorage.removeItem(BRAND_LOGO_KEY);
+        applyBranding();
+        const panel = document.getElementById("settingsPanel");
+        if (panel) panel.style.display = "none";
+        alert("Nom et logo réinitialisés.");
+      });
+    }
+
+    render();
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
